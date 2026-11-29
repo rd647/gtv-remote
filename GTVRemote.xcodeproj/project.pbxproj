@@ -1,0 +1,348 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000000000000000000024 /* GTVRemoteApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000005 /* GTVRemoteApp.swift */; };
+		A10000000000000000000025 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000006 /* ContentView.swift */; };
+		A10000000000000000000026 /* TVDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000007 /* TVDevice.swift */; };
+		A10000000000000000000027 /* AppShortcut.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000008 /* AppShortcut.swift */; };
+		A10000000000000000000028 /* RemoteCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000009 /* RemoteCommand.swift */; };
+		A10000000000000000000029 /* TVConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000A /* TVConnection.swift */; };
+		A1000000000000000000002A /* TVDiscovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000B /* TVDiscovery.swift */; };
+		A1000000000000000000002B /* ConnectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000C /* ConnectView.swift */; };
+		A1000000000000000000002C /* RemoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000D /* RemoteView.swift */; };
+		A1000000000000000000002D /* RemoteButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000E /* RemoteButton.swift */; };
+		A1000000000000000000002E /* cert.der in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000013 /* cert.der */; };
+		A1000000000000000000002F /* cert.p12 in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000014 /* cert.p12 */; };
+		A10000000000000000000030 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000015 /* Assets.xcassets */; };
+		A10000000000000000000031 /* AndroidTVRemoteControl in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000023 /* AndroidTVRemoteControl */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A10000000000000000000005 /* GTVRemoteApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GTVRemoteApp.swift; sourceTree = "<group>"; };
+		A10000000000000000000006 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		A10000000000000000000007 /* TVDevice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVDevice.swift; sourceTree = "<group>"; };
+		A10000000000000000000008 /* AppShortcut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShortcut.swift; sourceTree = "<group>"; };
+		A10000000000000000000009 /* RemoteCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteCommand.swift; sourceTree = "<group>"; };
+		A1000000000000000000000A /* TVConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVConnection.swift; sourceTree = "<group>"; };
+		A1000000000000000000000B /* TVDiscovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVDiscovery.swift; sourceTree = "<group>"; };
+		A1000000000000000000000C /* ConnectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectView.swift; sourceTree = "<group>"; };
+		A1000000000000000000000D /* RemoteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteView.swift; sourceTree = "<group>"; };
+		A1000000000000000000000E /* RemoteButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteButton.swift; sourceTree = "<group>"; };
+		A10000000000000000000004 /* GTVRemote.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GTVRemote.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000013 /* cert.der */ = {isa = PBXFileReference; lastKnownFileType = file; path = cert.der; sourceTree = "<group>"; };
+		A10000000000000000000014 /* cert.p12 */ = {isa = PBXFileReference; lastKnownFileType = file; path = cert.p12; sourceTree = "<group>"; };
+		A10000000000000000000015 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A10000000000000000000016 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A1000000000000000000001A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000031 /* AndroidTVRemoteControl in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A10000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000002 /* GTVRemote */,
+				A10000000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A10000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000004 /* GTVRemote.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000002 /* GTVRemote */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000005 /* GTVRemoteApp.swift */,
+				A10000000000000000000006 /* ContentView.swift */,
+				A1000000000000000000000F /* Models */,
+				A10000000000000000000010 /* Services */,
+				A10000000000000000000011 /* Views */,
+				A10000000000000000000012 /* Resources */,
+				A10000000000000000000015 /* Assets.xcassets */,
+				A10000000000000000000016 /* Info.plist */,
+			);
+			path = GTVRemote;
+			sourceTree = "<group>";
+		};
+		A1000000000000000000000F /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000007 /* TVDevice.swift */,
+				A10000000000000000000008 /* AppShortcut.swift */,
+				A10000000000000000000009 /* RemoteCommand.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000010 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				A1000000000000000000000A /* TVConnection.swift */,
+				A1000000000000000000000B /* TVDiscovery.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000011 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				A1000000000000000000000C /* ConnectView.swift */,
+				A1000000000000000000000D /* RemoteView.swift */,
+				A1000000000000000000000E /* RemoteButton.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000012 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000013 /* cert.der */,
+				A10000000000000000000014 /* cert.p12 */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A10000000000000000000017 /* GTVRemote */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1000000000000000000001D /* Build configuration list for PBXNativeTarget "GTVRemote" */;
+			buildPhases = (
+				A10000000000000000000019 /* Sources */,
+				A1000000000000000000001A /* Frameworks */,
+				A1000000000000000000001B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = GTVRemote;
+			packageProductDependencies = (
+				A10000000000000000000023 /* AndroidTVRemoteControl */,
+			);
+			productName = GTVRemote;
+			productReference = A10000000000000000000004 /* GTVRemote.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A10000000000000000000018 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					A10000000000000000000017 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+				};
+			};
+			buildConfigurationList = A1000000000000000000001C /* Build configuration list for PBXProject "GTVRemote" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A10000000000000000000001;
+			packageReferences = (
+				A10000000000000000000022 /* XCRemoteSwiftPackageReference "AndroidTVRemoteControl" */,
+			);
+			productRefGroup = A10000000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A10000000000000000000017 /* GTVRemote */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A1000000000000000000001B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1000000000000000000002E /* cert.der in Resources */,
+				A1000000000000000000002F /* cert.p12 in Resources */,
+				A10000000000000000000030 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A10000000000000000000019 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000024 /* GTVRemoteApp.swift in Sources */,
+				A10000000000000000000025 /* ContentView.swift in Sources */,
+				A10000000000000000000026 /* TVDevice.swift in Sources */,
+				A10000000000000000000027 /* AppShortcut.swift in Sources */,
+				A10000000000000000000028 /* RemoteCommand.swift in Sources */,
+				A10000000000000000000029 /* TVConnection.swift in Sources */,
+				A1000000000000000000002A /* TVDiscovery.swift in Sources */,
+				A1000000000000000000002B /* ConnectView.swift in Sources */,
+				A1000000000000000000002C /* RemoteView.swift in Sources */,
+				A1000000000000000000002D /* RemoteButton.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		A1000000000000000000001E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A1000000000000000000001F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		A10000000000000000000020 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_TESTABILITY = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = GTVRemote/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.gtvremote.remote;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A10000000000000000000021 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = GTVRemote/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.gtvremote.remote;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A1000000000000000000001C /* Build configuration list for PBXProject "GTVRemote" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1000000000000000000001E /* Debug */,
+				A1000000000000000000001F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1000000000000000000001D /* Build configuration list for PBXNativeTarget "GTVRemote" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000020 /* Debug */,
+				A10000000000000000000021 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		A10000000000000000000022 /* XCRemoteSwiftPackageReference "AndroidTVRemoteControl" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/odyshewroman/AndroidTVRemoteControl";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.4.16;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A10000000000000000000023 /* AndroidTVRemoteControl */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000022 /* XCRemoteSwiftPackageReference "AndroidTVRemoteControl" */;
+			productName = AndroidTVRemoteControl;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = A10000000000000000000018 /* Project object */;
+}

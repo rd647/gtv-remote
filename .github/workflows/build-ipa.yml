@@ -1,0 +1,159 @@
+name: Build signed IPA
+
+# Builds an ad-hoc (or development) signed IPA you can install on a registered
+# iPhone. See README.md → "Build an IPA with GitHub Actions" for setup.
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    env:
+      CERT_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+      CERT_PASSWORD: ${{ secrets.BUILD_CERTIFICATE_PASSWORD }}
+      PROFILE_BASE64: ${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}
+      KEYCHAIN_PASSWORD: github-actions-temp
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Check that signing secrets are configured
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in CERT_BASE64 CERT_PASSWORD PROFILE_BASE64; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing GitHub Actions secret for $name"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Install signing certificate into a temporary keychain
+        run: |
+          set -euo pipefail
+          CERT_PATH="$RUNNER_TEMP/signing.p12"
+          KEYCHAIN_PATH="$RUNNER_TEMP/signing.keychain-db"
+
+          printf '%s' "$CERT_BASE64" | base64 -D > "$CERT_PATH"
+
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -k "$KEYCHAIN_PATH" -P "$CERT_PASSWORD" \
+            -T /usr/bin/codesign -A
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security list-keychains -d user -s "$KEYCHAIN_PATH"
+
+          IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN_PATH" \
+            | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')"
+          if [ -z "$IDENTITY" ]; then
+            echo "::error::No codesigning identity was found in the imported certificate"
+            exit 1
+          fi
+          echo "SIGNING_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+
+      - name: Install provisioning profile and read its values
+        run: |
+          set -euo pipefail
+          PROFILE_PATH="$RUNNER_TEMP/profile.mobileprovision"
+          PLIST_PATH="$RUNNER_TEMP/profile.plist"
+
+          printf '%s' "$PROFILE_BASE64" | base64 -D > "$PROFILE_PATH"
+          security cms -D -i "$PROFILE_PATH" > "$PLIST_PATH"
+
+          UUID="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$PLIST_PATH")"
+          NAME="$(/usr/libexec/PlistBuddy -c 'Print :Name' "$PLIST_PATH")"
+          APP_ID="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' "$PLIST_PATH")"
+          TEAM_ID="${APP_ID%%.*}"
+          BUNDLE_ID="${APP_ID#*.}"
+
+          GET_TASK_ALLOW="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:get-task-allow' "$PLIST_PATH" 2>/dev/null || true)"
+          if [ "$GET_TASK_ALLOW" = "true" ]; then
+            METHOD="development"
+          else
+            METHOD="ad-hoc"
+          fi
+
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$PROFILE_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/$UUID.mobileprovision"
+
+          echo "PROFILE_NAME=$NAME" >> "$GITHUB_ENV"
+          echo "TEAM_ID=$TEAM_ID" >> "$GITHUB_ENV"
+          echo "BUNDLE_ID=$BUNDLE_ID" >> "$GITHUB_ENV"
+          echo "EXPORT_METHOD=$METHOD" >> "$GITHUB_ENV"
+          echo "Using profile '$NAME' for $BUNDLE_ID (team $TEAM_ID), method $METHOD"
+
+      - name: Resolve Swift packages
+        run: |
+          set -euo pipefail
+          xcodebuild -resolvePackageDependencies \
+            -project GTVRemote.xcodeproj \
+            -scheme GTVRemote
+
+      - name: Archive the app
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project GTVRemote.xcodeproj \
+            -scheme GTVRemote \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/GTVRemote.xcarchive" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="$SIGNING_IDENTITY" \
+            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+            clean archive
+
+      - name: Export the IPA
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>$EXPORT_METHOD</string>
+            <key>teamID</key>
+            <string>$TEAM_ID</string>
+            <key>signingStyle</key>
+            <string>manual</string>
+            <key>stripSwiftSymbols</key>
+            <true/>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>$BUNDLE_ID</key>
+              <string>$PROFILE_NAME</string>
+            </dict>
+          </dict>
+          </plist>
+          EOF
+
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/GTVRemote.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
+
+          ls -lh "$RUNNER_TEMP/export"
+
+      - name: Upload the IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: GTVRemote-IPA
+          path: ${{ runner.temp }}/export/GTVRemote.ipa
+          if-no-files-found: error
+          retention-days: 14

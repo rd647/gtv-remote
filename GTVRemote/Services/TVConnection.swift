@@ -1,0 +1,229 @@
+import Foundation
+import SwiftUI
+import AndroidTVRemoteControl
+
+enum RemoteConnectionState: Equatable {
+    case idle
+    case connecting
+    case waitingForCode
+    case connected(host: String, app: String?)
+    case failed(String)
+}
+
+private enum CertificateError: Error {
+    case missing
+}
+
+/// Owns the pairing and control sessions. All library callbacks arrive on
+/// background queues, so published state is always updated on the main queue.
+final class TVConnection: ObservableObject {
+    @Published private(set) var state: RemoteConnectionState = .idle
+    @Published var codeInput: String = ""
+
+    private let pairingManager: PairingManager
+    private let remoteManager: RemoteManager
+    private let queue = DispatchQueue(label: "gtvremote.connection")
+    private let defaults = UserDefaults.standard
+    private let savedHostKey = "gtvremote.lastHost"
+
+    private var host: String?
+    private var pairingWasSuccessful = false
+
+    var isConnected: Bool {
+        if case .connected = state { return true }
+        return false
+    }
+
+    init() {
+        let cryptoManager = CryptoManager()
+        cryptoManager.clientPublicCertificate = {
+            guard let url = Bundle.main.url(forResource: "cert", withExtension: "der") else {
+                return .Error(.loadCertFromURLError(CertificateError.missing))
+            }
+            return CertManager().getSecKey(url)
+        }
+
+        let tlsManager = TLSManager {
+            guard let url = Bundle.main.url(forResource: "cert", withExtension: "p12") else {
+                return .Error(.loadCertFromURLError(CertificateError.missing))
+            }
+            return CertManager().cert(url, "")
+        }
+
+        tlsManager.secTrustClosure = { secTrust in
+            cryptoManager.serverPublicCertificate = {
+                if #available(iOS 14.0, *) {
+                    guard let key = SecTrustCopyKey(secTrust) else {
+                        return .Error(.secTrustCopyKeyError)
+                    }
+                    return .Result(key)
+                } else {
+                    guard let key = SecTrustCopyPublicKey(secTrust) else {
+                        return .Error(.secTrustCopyKeyError)
+                    }
+                    return .Result(key)
+                }
+            }
+        }
+
+        pairingManager = PairingManager(tlsManager, cryptoManager, DefaultLogger())
+        remoteManager = RemoteManager(
+            tlsManager,
+            CommandNetwork.DeviceInfo("GTV Remote", "Apple", "1.0", "GTVRemote", "1"),
+            DefaultLogger()
+        )
+
+        pairingManager.stateChanged = { [weak self] state in
+            DispatchQueue.main.async { self?.handlePairingState(state) }
+        }
+        remoteManager.stateChanged = { [weak self] state in
+            DispatchQueue.main.async { self?.handleRemoteState(state) }
+        }
+    }
+
+    // MARK: - Connection
+
+    func connect(to host: String) {
+        let trimmed = host.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            state = .failed("Enter the TV's IP address or pick a discovered TV.")
+            return
+        }
+
+        self.host = trimmed
+        pairingWasSuccessful = false
+        codeInput = ""
+        defaults.set(trimmed, forKey: savedHostKey)
+        state = .connecting
+
+        queue.async {
+            self.remoteManager.disconnect()
+            self.pairingManager.disconnect()
+            self.remoteManager.connect(trimmed)
+        }
+    }
+
+    func connectToSavedHostIfAvailable() {
+        guard case .idle = state, let saved = defaults.string(forKey: savedHostKey), !saved.isEmpty else {
+            return
+        }
+        connect(to: saved)
+    }
+
+    func disconnect() {
+        host = nil
+        state = .idle
+        codeInput = ""
+        queue.async {
+            self.remoteManager.disconnect()
+            self.pairingManager.disconnect()
+        }
+    }
+
+    /// Sends the code displayed on the TV during pairing.
+    func submitCode() {
+        let code = codeInput.uppercased().filter { $0.isHexDigit }
+        guard code.count == 6 else {
+            state = .failed("The code must be 6 hex characters (0-9, A-F).")
+            return
+        }
+        queue.async {
+            self.pairingManager.sendSecret(code)
+        }
+    }
+
+    // MARK: - Commands
+
+    func send(_ command: RemoteCommand, direction: Direction = .SHORT) {
+        guard isConnected else { return }
+        let press = KeyPress(command.key, direction)
+        queue.async {
+            self.remoteManager.send(press)
+        }
+    }
+
+    func launchApp(_ shortcut: AppShortcut) {
+        guard isConnected else { return }
+        let link = DeepLink(shortcut.link)
+        queue.async {
+            self.remoteManager.send(link)
+        }
+    }
+
+    // MARK: - State handling
+
+    private func handleRemoteState(_ remoteState: RemoteManager.RemoteState) {
+        switch remoteState {
+        case .connected:
+            state = .connecting
+
+        case .paired(let runningApp):
+            pairingWasSuccessful = true
+            state = .connected(host: host ?? "", app: runningApp)
+
+        case .error(let error):
+            switch error {
+            case .connectionWaitingError:
+                // The TV is reachable but this client is not paired yet.
+                startPairing()
+            case .connectionCanceled:
+                break
+            default:
+                state = .failed(describe(error))
+            }
+
+        default:
+            break
+        }
+    }
+
+    private func handlePairingState(_ pairingState: PairingManager.PairingState) {
+        switch pairingState {
+        case .waitingCode:
+            state = .waitingForCode
+
+        case .successPaired:
+            guard let host else { return }
+            pairingWasSuccessful = true
+            state = .connecting
+            queue.async {
+                self.pairingManager.disconnect()
+                self.remoteManager.connect(host)
+            }
+
+        case .error(let error):
+            state = .failed(describe(error))
+
+        default:
+            break
+        }
+    }
+
+    private func startPairing() {
+        guard let host else { return }
+        pairingWasSuccessful = false
+        state = .connecting
+        queue.async {
+            self.pairingManager.connect(host, "GTV Remote", "iPhone")
+        }
+    }
+
+    private func describe(_ error: AndroidTVRemoteControlError) -> String {
+        switch error {
+        case .wrongCode:
+            return "Wrong code. Tap Connect to get a new one."
+        case .invalidCode(let description):
+            return description
+        case .connectionFailed(let error):
+            return "Could not reach the TV: \(error.localizedDescription)"
+        case .connectionWaitingError(let error):
+            return "Waiting for the TV: \(error.localizedDescription)"
+        case .receiveDataError(let error), .sendDataError(let error):
+            return error.localizedDescription
+        case .loadCertFromURLError:
+            return "The bundled client certificate is missing."
+        default:
+            return "Could not connect to the TV. Check its IP and that it is awake."
+        }
+    }
+}
