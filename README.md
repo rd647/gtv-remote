@@ -42,6 +42,35 @@ Xcode resolves the open-source
 package through Swift Package Manager on first build. An internet connection is
 needed once for that step.
 
+## Free / unpaid deployment (no Developer Program)
+
+You do **not** need the $99/year Apple Developer Program to use this on your own
+iPhone.
+
+**If you have a Mac** — the simplest route: open the project, select your free
+Apple ID under **Signing & Capabilities → Team**, use automatic signing, plug in
+the phone and press Run. A free personal team works, but builds expire after
+**7 days** and need reinstalling.
+
+**If you don't have a Mac** — use the free CI workflow:
+
+1. Run **Actions → Build unsigned IPA (free sideloading) → Run workflow**.
+2. Download the `GTVRemote-unsigned-IPA` artifact and unzip it.
+3. Sign and install it with a free Apple ID:
+   - **Sideloadly** (Windows/macOS): add your Apple ID, import the IPA, click
+     Start. No paid account required.
+   - **AltStore** (Windows/macOS with AltServer): install AltServer, sign in
+     with your Apple ID, then install the IPA and refresh it weekly.
+
+**Limits of the free route:** the app expires every 7 days and needs a refresh;
+you can only have a few sideloaded apps at once; TestFlight and App Store are
+unavailable. Your iPhone and TV still need to be on the same Wi-Fi, and you must
+approve the Local Network prompt.
+
+A Linux desktop can't run AltServer/Sideloadly natively — you'll need a
+Windows/Mac machine (or VM) for that final install step. Producing the IPA is
+free from a public GitHub repo.
+
 ## Build a signed IPA with GitHub Actions
 
 If you don't have a Mac, the included workflow builds and signs the app on a

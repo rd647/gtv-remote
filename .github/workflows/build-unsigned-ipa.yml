@@ -1,0 +1,66 @@
+name: Build unsigned IPA (free sideloading)
+
+# Produces an IPA with no Apple signing. Sign it with a FREE Apple ID using
+# Sideloadly or AltStore — no paid Developer Program needed.
+# The app expires after 7 days and must be refreshed/reinstalled weekly.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Resolve Swift packages
+        run: |
+          set -euo pipefail
+          xcodebuild -resolvePackageDependencies \
+            -project GTVRemote.xcodeproj \
+            -scheme GTVRemote
+
+      - name: Build without code signing
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project GTVRemote.xcodeproj \
+            -scheme GTVRemote \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package the app as an unsigned IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="$(find "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos" \
+            -maxdepth 1 -type d -name 'GTVRemote.app' | head -n 1)"
+          if [ -z "$APP_PATH" ]; then
+            echo "::error::GTVRemote.app was not produced by xcodebuild"
+            exit 1
+          fi
+
+          PAYLOAD_DIR="$RUNNER_TEMP/ipa/Payload"
+          mkdir -p "$PAYLOAD_DIR"
+          cp -R "$APP_PATH" "$PAYLOAD_DIR/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qr "$RUNNER_TEMP/GTVRemote-unsigned.ipa" Payload)
+          ls -lh "$RUNNER_TEMP/GTVRemote-unsigned.ipa"
+
+      - name: Upload the unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: GTVRemote-unsigned-IPA
+          path: ${{ runner.temp }}/GTVRemote-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
