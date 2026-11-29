@@ -14,6 +14,185 @@ private enum CertificateError: Error {
     case missing
 }
 
+/// Minimal protobuf encoder for `RemoteMessage.remote_ime_batch_edit` (field 21).
+/// The bundled Swift package exposes key injection but not IME text injection.
+private struct ImeBatchEditRequest: RequestDataProtocol {
+    let text: String
+    let imeCounter: Int32
+    let fieldCounter: Int32
+
+    var data: Data {
+        let cursor = Int32(max(0, text.count - 1))
+
+        var imeObject = Data()
+        gtvAppendInt(1, value: cursor, to: &imeObject)
+        gtvAppendInt(2, value: cursor, to: &imeObject)
+        gtvAppendBytes(3, bytes: Data(text.utf8), to: &imeObject)
+
+        var editInfo = Data()
+        gtvAppendInt(1, value: 1, to: &editInfo)
+        gtvAppendBytes(2, bytes: imeObject, to: &editInfo)
+
+        var batchEdit = Data()
+        gtvAppendInt(1, value: imeCounter, to: &batchEdit)
+        gtvAppendInt(2, value: fieldCounter, to: &batchEdit)
+        gtvAppendBytes(3, bytes: editInfo, to: &batchEdit)
+
+        var message = Data()
+        gtvAppendBytes(21, bytes: batchEdit, to: &message)
+        return message
+    }
+}
+
+private func gtvAppendVarint(_ value: UInt64, to data: inout Data) {
+    var value = value
+    repeat {
+        var byte = UInt8(value & 0x7F)
+        value >>= 7
+        if value != 0 {
+            byte |= 0x80
+        }
+        data.append(byte)
+    } while value != 0
+}
+
+private func gtvAppendTag(_ field: UInt32, wireType: UInt8, to data: inout Data) {
+    gtvAppendVarint((UInt64(field) << 3) | UInt64(wireType), to: &data)
+}
+
+private func gtvAppendInt(_ field: UInt32, value: Int32, to data: inout Data) {
+    guard value != 0 else { return }
+    gtvAppendTag(field, wireType: 0, to: &data)
+    gtvAppendVarint(UInt64(bitPattern: Int64(value)), to: &data)
+}
+
+private func gtvAppendBytes(_ field: UInt32, bytes: Data, to data: inout Data) {
+    gtvAppendTag(field, wireType: 2, to: &data)
+    gtvAppendVarint(UInt64(bytes.count), to: &data)
+    data.append(bytes)
+}
+
+private func gtvReadVarint(_ data: Data, offset: inout Int) -> UInt64? {
+    var result: UInt64 = 0
+    var shift: UInt64 = 0
+
+    while offset < data.count, shift < 64 {
+        let byte = data[data.startIndex + offset]
+        offset += 1
+        result |= UInt64(byte & 0x7F) << shift
+        if byte & 0x80 == 0 {
+            return result
+        }
+        shift += 7
+    }
+
+    return nil
+}
+
+private func gtvSkipField(_ data: Data, offset: inout Int, wireType: UInt8) -> Bool {
+    switch wireType {
+    case 0:
+        return gtvReadVarint(data, offset: &offset) != nil
+    case 1:
+        guard offset + 8 <= data.count else { return false }
+        offset += 8
+        return true
+    case 2:
+        guard let length = gtvReadVarint(data, offset: &offset),
+              length <= UInt64(data.count - offset) else { return false }
+        offset += Int(length)
+        return true
+    case 5:
+        guard offset + 4 <= data.count else { return false }
+        offset += 4
+        return true
+    default:
+        return false
+    }
+}
+
+private func gtvNextDelimitedFrame(from buffer: inout Data) -> Data? {
+    var offset = 0
+    var length: UInt64 = 0
+    var shift: UInt64 = 0
+
+    while offset < buffer.count {
+        let byte = buffer[buffer.startIndex + offset]
+        offset += 1
+        length |= UInt64(byte & 0x7F) << shift
+
+        if byte & 0x80 == 0 {
+            guard length > 0, length < 1_048_576 else {
+                buffer.removeAll()
+                return nil
+            }
+            let size = Int(length)
+            guard offset + size <= buffer.count else { return nil }
+            let start = buffer.startIndex + offset
+            let end = start + size
+            let frame = buffer.subdata(in: start..<end)
+            buffer.removeSubrange(buffer.startIndex..<end)
+            return frame
+        }
+
+        shift += 7
+        if shift >= 64 {
+            buffer.removeAll()
+            return nil
+        }
+    }
+
+    return nil
+}
+
+private func gtvImeCounters(from frame: Data) -> (ime: Int32, field: Int32)? {
+    var offset = 0
+
+    while offset < frame.count {
+        guard let tag = gtvReadVarint(frame, offset: &offset) else { return nil }
+        let field = UInt32(tag >> 3)
+        let wireType = UInt8(tag & 0x07)
+
+        if field == 21, wireType == 2 {
+            guard let length = gtvReadVarint(frame, offset: &offset),
+                  length < 1_048_576,
+                  offset + Int(length) <= frame.count else { return nil }
+            let start = frame.startIndex + offset
+            let end = start + Int(length)
+            return gtvParseImeBatchEdit(frame.subdata(in: start..<end))
+        }
+
+        guard gtvSkipField(frame, offset: &offset, wireType: wireType) else { return nil }
+    }
+
+    return nil
+}
+
+private func gtvParseImeBatchEdit(_ data: Data) -> (ime: Int32, field: Int32)? {
+    var ime: Int32 = 0
+    var fieldCounter: Int32 = 0
+    var offset = 0
+
+    while offset < data.count {
+        guard let tag = gtvReadVarint(data, offset: &offset) else { return nil }
+        let field = UInt32(tag >> 3)
+        let wireType = UInt8(tag & 0x07)
+
+        switch (field, wireType) {
+        case (1, 0):
+            guard let value = gtvReadVarint(data, offset: &offset) else { return nil }
+            ime = Int32(truncatingIfNeeded: value)
+        case (2, 0):
+            guard let value = gtvReadVarint(data, offset: &offset) else { return nil }
+            fieldCounter = Int32(truncatingIfNeeded: value)
+        default:
+            guard gtvSkipField(data, offset: &offset, wireType: wireType) else { return nil }
+        }
+    }
+
+    return (ime, fieldCounter)
+}
+
 /// Owns the pairing and control sessions. All library callbacks arrive on
 /// background queues, so published state is always updated on the main queue.
 final class TVConnection: ObservableObject {
@@ -28,6 +207,9 @@ final class TVConnection: ObservableObject {
 
     private var host: String?
     private var pairingWasSuccessful = false
+    private var imeCounter: Int32 = 0
+    private var imeFieldCounter: Int32 = 0
+    private var receiveBuffer = Data()
 
     var isConnected: Bool {
         if case .connected = state { return true }
@@ -81,6 +263,13 @@ final class TVConnection: ObservableObject {
         remoteManager.stateChanged = { [weak self] state in
             DispatchQueue.main.async { self?.handleRemoteState(state) }
         }
+
+        remoteManager.receiveData = { [weak self] data, _ in
+            guard let self, let data else { return }
+            self.queue.sync {
+                self.handleRawRemoteData(data)
+            }
+        }
     }
 
     // MARK: - Connection
@@ -99,6 +288,9 @@ final class TVConnection: ObservableObject {
         state = .connecting
 
         queue.async {
+            self.imeCounter = 0
+            self.imeFieldCounter = 0
+            self.receiveBuffer.removeAll()
             self.remoteManager.disconnect()
             self.pairingManager.disconnect()
             self.remoteManager.connect(trimmed)
@@ -117,6 +309,9 @@ final class TVConnection: ObservableObject {
         state = .idle
         codeInput = ""
         queue.async {
+            self.imeCounter = 0
+            self.imeFieldCounter = 0
+            self.receiveBuffer.removeAll()
             self.remoteManager.disconnect()
             self.pairingManager.disconnect()
         }
@@ -153,11 +348,35 @@ final class TVConnection: ObservableObject {
         }
     }
 
-    /// Types into the TV's focused text field by sending Android key events.
-    /// The protocol has no direct text message, so uppercase/symbol characters
-    /// are sent as Shift + key.
-    func sendText(_ text: String) {
+    func sendKey(_ key: Key, direction: Direction = .SHORT) {
         guard isConnected else { return }
+        queue.async {
+            self.remoteManager.send(KeyPress(key, direction))
+        }
+    }
+
+    /// Types into the TV's focused text field using the remote protocol's IME
+    /// batch-edit message. This works with apps such as Disney+ that ignore
+    /// individual injected key presses in their search fields.
+    func sendText(_ text: String) {
+        guard isConnected, !text.isEmpty else { return }
+
+        queue.async {
+            self.remoteManager.send(
+                ImeBatchEditRequest(
+                    text: text,
+                    imeCounter: self.imeCounter,
+                    fieldCounter: self.imeFieldCounter
+                )
+            )
+        }
+    }
+
+    /// Legacy fallback for apps that do not implement IME batch edits.
+    /// Sends one Android key event per character, with Shift for capitals and
+    /// symbols. Emoji and non-Latin characters are skipped.
+    func sendTextAsKeyEvents(_ text: String) {
+        guard isConnected, !text.isEmpty else { return }
 
         var events: [(key: Key, direction: Direction)] = []
 
@@ -243,6 +462,16 @@ final class TVConnection: ObservableObject {
 
         default:
             return nil
+        }
+    }
+
+    private func handleRawRemoteData(_ data: Data) {
+        receiveBuffer.append(data)
+
+        while let frame = gtvNextDelimitedFrame(from: &receiveBuffer) {
+            guard let counters = gtvImeCounters(from: frame) else { continue }
+            imeCounter = counters.ime
+            imeFieldCounter = counters.field
         }
     }
 

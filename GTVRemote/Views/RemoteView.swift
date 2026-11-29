@@ -35,9 +35,12 @@ struct RemoteView: View {
         }
         .background(Color(uiColor: .systemGroupedBackground))
         .sheet(isPresented: $isKeyboardPresented) {
-            TVKeyboardView(text: $keyboardText) { text in
-                connection.sendText(text)
-            }
+            TVKeyboardView(
+                text: $keyboardText,
+                send: { connection.sendText($0) },
+                sendAsKeys: { connection.sendTextAsKeyEvents($0) },
+                sendKey: { connection.sendKey($0) }
+            )
         }
     }
 
@@ -244,11 +247,13 @@ private struct TVKeyboardView: View {
     @Environment(\.dismiss) private var dismiss
     @Binding var text: String
     let send: (String) -> Void
+    let sendAsKeys: (String) -> Void
+    let sendKey: (Key) -> Void
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 16) {
-                Text("Type into the text field currently focused on your TV. Letters, numbers and common punctuation are supported.")
+            VStack(spacing: 14) {
+                Text("Open the search field on your TV first. If the TV's on-screen keyboard is visible, tap TV Back once to hide it, then send.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -260,30 +265,46 @@ private struct TVKeyboardView: View {
                     .submitLabel(.send)
                     .onSubmit { sendText() }
 
-                HStack(spacing: 10) {
+                HStack(spacing: 8) {
                     Button {
-                        send("\u{8}")
+                        sendKey(.KEYCODE_BACK)
                     } label: {
-                        Label("Send Backspace", systemImage: "delete.left")
+                        Label("TV Back", systemImage: "arrow.backward")
                     }
 
                     Button {
-                        send("\n")
+                        sendKey(.KEYCODE_DEL)
                     } label: {
-                        Label("Send Enter", systemImage: "return")
+                        Label("Backspace", systemImage: "delete.left")
+                    }
+
+                    Button {
+                        sendKey(.KEYCODE_ENTER)
+                    } label: {
+                        Label("Enter", systemImage: "return")
                     }
                 }
                 .buttonStyle(.bordered)
 
                 Spacer(minLength: 0)
 
-                Button {
-                    sendText()
-                } label: {
-                    Label("Send to TV", systemImage: "keyboard")
+                VStack(spacing: 8) {
+                    Button {
+                        sendText()
+                    } label: {
+                        Label("Send to TV", systemImage: "keyboard")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(text.isEmpty)
+
+                    Button("Send as key presses (fallback)") {
+                        guard !text.isEmpty else { return }
+                        sendAsKeys(text)
+                        text = ""
+                    }
+                    .font(.footnote)
+                    .disabled(text.isEmpty)
                 }
-                .buttonStyle(.borderedProminent)
-                .disabled(text.isEmpty)
             }
             .padding()
             .navigationTitle("TV Keyboard")
