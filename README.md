@@ -17,7 +17,7 @@ Google Cast SDK are required.
 - D-pad, OK/Select, Back, Home, Menu and Power
 - Volume up/down and mute, with press-and-hold repeat on the D-pad and volume
 - Media keys: play/pause, stop, previous, next, rewind and fast-forward
-- TV keyboard: type into TV search boxes from your iPhone using the remote protocol's IME text message, with a key-press fallback for apps that need it
+- TV keyboard: IME text entry, key-press fallback, and a click-a-letter mode for Disney+'s custom TV keyboard
 - One-tap shortcuts for YouTube, Netflix, Prime Video, Disney+ and Apple TV
 - All remote controls and shortcuts fit on one screen, with no scrolling
 - Remembers the last TV and reconnects on launch
@@ -32,15 +32,26 @@ Google Cast SDK are required.
 
 ### Using the TV keyboard
 
+For most apps:
+
 1. On the TV, open the app's search screen and focus its text field.
 2. Tap the keyboard icon in GTV Remote.
 3. If the TV's own on-screen keyboard is visible, tap **TV Back** once to hide it.
 4. Type on the iPhone and tap **Send to TV**.
 5. If that app ignores the IME message, tap **Send as key presses (fallback)**.
 
-This uses the Android TV remote protocol's IME text message. It is not a
-Bluetooth HID keyboard — iOS does not let a normal app pair with a TV as a
-Bluetooth keyboard peripheral.
+For Disney+ and other apps with their own click-a-letter keyboard:
+
+1. Switch the keyboard sheet to **Click letters**.
+2. Choose the layout that matches the TV: **A–Z strip** or **A–M / N–Z**.
+3. Tap **Reset to A**, then tap letters in your search term. Each tap moves the
+   TV highlight and presses OK on that letter.
+4. If the highlight drifts, use the arrow buttons and the large letter shown as
+   **TV focus** to resynchronise, or enable **Reset first**.
+
+The **Text** mode uses the Android TV remote protocol's IME text message. Neither
+mode is a Bluetooth HID keyboard — iOS does not let a normal app pair with a TV
+as a Bluetooth keyboard peripheral.
 
 ## Build and run
 
