@@ -49,14 +49,14 @@ final class TVDiscovery: NSObject, ObservableObject {
 
             switch Int32(socketAddress.pointee.sa_family) {
             case AF_INET:
-                var addressIn = socketAddress.assumingMemoryBound(to: sockaddr_in.self).pointee.sin_addr
+                var addressIn = base.assumingMemoryBound(to: sockaddr_in.self).pointee.sin_addr
                 let result = withUnsafePointer(to: &addressIn) {
                     inet_ntop(AF_INET, $0, &hostBuffer, socklen_t(hostBuffer.count))
                 }
                 return result == nil ? nil : String(cString: hostBuffer)
 
             case AF_INET6:
-                var addressIn6 = socketAddress.assumingMemoryBound(to: sockaddr_in6.self).pointee.sin6_addr
+                var addressIn6 = base.assumingMemoryBound(to: sockaddr_in6.self).pointee.sin6_addr
                 let result = withUnsafePointer(to: &addressIn6) {
                     inet_ntop(AF_INET6, $0, &hostBuffer, socklen_t(hostBuffer.count))
                 }
