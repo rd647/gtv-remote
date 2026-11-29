@@ -12,7 +12,7 @@ struct AppShortcut: Identifiable, Hashable {
         AppShortcut(id: "netflix", name: "Netflix", symbol: "n.circle.fill",
                     link: "https://www.netflix.com/title"),
         AppShortcut(id: "prime", name: "Prime Video", symbol: "p.circle.fill",
-                    link: "https://www.amazon.com/gp/video/storefront"),
+                    link: "https://app.primevideo.com"),
         AppShortcut(id: "disney", name: "Disney+", symbol: "d.circle.fill",
                     link: "https://www.disneyplus.com"),
         AppShortcut(id: "appletv", name: "Apple TV", symbol: "tv.fill",
