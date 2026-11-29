@@ -17,6 +17,7 @@ Google Cast SDK are required.
 - D-pad, OK/Select, Back, Home, Menu and Power
 - Volume up/down and mute, with press-and-hold repeat on the D-pad and volume
 - Media keys: play/pause, stop, previous, next, rewind and fast-forward
+- TV keyboard: type into search boxes on the TV from your iPhone keyboard
 - One-tap shortcuts for YouTube, Netflix, Prime Video, Disney+ and Apple TV
 - All remote controls and shortcuts fit on one screen, with no scrolling
 - Remembers the last TV and reconnects on launch

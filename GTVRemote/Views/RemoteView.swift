@@ -4,6 +4,8 @@ import AndroidTVRemoteControl
 
 struct RemoteView: View {
     @ObservedObject var connection: TVConnection
+    @State private var isKeyboardPresented = false
+    @State private var keyboardText = ""
 
     var body: some View {
         GeometryReader { geometry in
@@ -32,6 +34,11 @@ struct RemoteView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(Color(uiColor: .systemGroupedBackground))
+        .sheet(isPresented: $isKeyboardPresented) {
+            TVKeyboardView(text: $keyboardText) { text in
+                connection.sendText(text)
+            }
+        }
     }
 
     private var statusBar: some View {
@@ -51,9 +58,20 @@ struct RemoteView: View {
 
             Spacer(minLength: 0)
 
-            Image(systemName: "checkmark.circle.fill")
-                .foregroundStyle(.green)
-                .accessibilityLabel("Connected")
+            HStack(spacing: 10) {
+                Button {
+                    isKeyboardPresented = true
+                } label: {
+                    Image(systemName: "keyboard")
+                        .font(.footnote.weight(.semibold))
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Open TV keyboard")
+
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+                    .accessibilityLabel("Connected")
+            }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 7)
@@ -219,6 +237,71 @@ struct RemoteView: View {
             onHoldStart: command.supportsLongPress ? { connection.send(command, direction: .START_LONG) } : nil,
             onHoldEnd: command.supportsLongPress ? { connection.send(command, direction: .END_LONG) } : nil
         )
+    }
+}
+
+private struct TVKeyboardView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Binding var text: String
+    let send: (String) -> Void
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 16) {
+                Text("Type into the text field currently focused on your TV. Letters, numbers and common punctuation are supported.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                TextField("Search on your TV", text: $text)
+                    .textFieldStyle(.roundedBorder)
+                    .textInputAutocapitalization(.never)
+                    .disableAutocorrection(true)
+                    .submitLabel(.send)
+                    .onSubmit { sendText() }
+
+                HStack(spacing: 10) {
+                    Button {
+                        send("\u{8}")
+                    } label: {
+                        Label("Send Backspace", systemImage: "delete.left")
+                    }
+
+                    Button {
+                        send("\n")
+                    } label: {
+                        Label("Send Enter", systemImage: "return")
+                    }
+                }
+                .buttonStyle(.bordered)
+
+                Spacer(minLength: 0)
+
+                Button {
+                    sendText()
+                } label: {
+                    Label("Send to TV", systemImage: "keyboard")
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(text.isEmpty)
+            }
+            .padding()
+            .navigationTitle("TV Keyboard")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Done") {
+                        dismiss()
+                    }
+                }
+            }
+        }
+    }
+
+    private func sendText() {
+        guard !text.isEmpty else { return }
+        send(text)
+        text = ""
     }
 }
 

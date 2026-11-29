@@ -153,6 +153,99 @@ final class TVConnection: ObservableObject {
         }
     }
 
+    /// Types into the TV's focused text field by sending Android key events.
+    /// The protocol has no direct text message, so uppercase/symbol characters
+    /// are sent as Shift + key.
+    func sendText(_ text: String) {
+        guard isConnected else { return }
+
+        var events: [(key: Key, direction: Direction)] = []
+
+        for character in text {
+            if character == "\n" {
+                events.append((.KEYCODE_ENTER, .SHORT))
+                continue
+            }
+
+            var needsShift = false
+            guard let key = textKey(for: character, needsShift: &needsShift) else { continue }
+
+            if needsShift {
+                events.append((.KEYCODE_SHIFT_LEFT, .START_LONG))
+            }
+            events.append((key, .SHORT))
+            if needsShift {
+                events.append((.KEYCODE_SHIFT_LEFT, .END_LONG))
+            }
+        }
+
+        for (index, event) in events.enumerated() {
+            queue.asyncAfter(deadline: .now() + Double(index) * 0.035) { [weak self] in
+                self?.remoteManager.send(KeyPress(event.key, event.direction))
+            }
+        }
+    }
+
+    private func textKey(for character: Character, needsShift: inout Bool) -> Key? {
+        needsShift = false
+
+        if let scalar = character.unicodeScalars.first {
+            switch scalar.value {
+            case 65...90:
+                needsShift = true
+                return Key(rawValue: UInt(scalar.value - 65 + 29))
+            case 97...122:
+                return Key(rawValue: UInt(scalar.value - 97 + 29))
+            case 48...57:
+                return Key(rawValue: UInt(scalar.value - 48 + 7))
+            default:
+                break
+            }
+        }
+
+        switch character {
+        case " ": return .KEYCODE_SPACE
+        case "\t": return .KEYCODE_TAB
+        case ",": return .KEYCODE_COMMA
+        case ".": return .KEYCODE_PERIOD
+        case "-": return .KEYCODE_MINUS
+        case "=": return .KEYCODE_EQUALS
+        case "[": return .KEYCODE_LEFT_BRACKET
+        case "]": return .KEYCODE_RIGHT_BRACKET
+        case "\\": return .KEYCODE_BACKSLASH
+        case ";": return .KEYCODE_SEMICOLON
+        case "'": return .KEYCODE_APOSTROPHE
+        case "/": return .KEYCODE_SLASH
+        case "`": return .KEYCODE_GRAVE
+        case "\u{8}": return .KEYCODE_DEL
+
+        case "~": needsShift = true; return .KEYCODE_GRAVE
+        case "!": needsShift = true; return .KEYCODE_1
+        case "@": needsShift = true; return .KEYCODE_2
+        case "#": needsShift = true; return .KEYCODE_3
+        case "$": needsShift = true; return .KEYCODE_4
+        case "%": needsShift = true; return .KEYCODE_5
+        case "^": needsShift = true; return .KEYCODE_6
+        case "&": needsShift = true; return .KEYCODE_7
+        case "*": needsShift = true; return .KEYCODE_8
+        case "(": needsShift = true; return .KEYCODE_9
+        case ")": needsShift = true; return .KEYCODE_0
+        case "_": needsShift = true; return .KEYCODE_MINUS
+        case "+": needsShift = true; return .KEYCODE_EQUALS
+        case "{": needsShift = true; return .KEYCODE_LEFT_BRACKET
+        case "}": needsShift = true; return .KEYCODE_RIGHT_BRACKET
+        case "|": needsShift = true; return .KEYCODE_BACKSLASH
+        case ":": needsShift = true; return .KEYCODE_SEMICOLON
+        case "\"": needsShift = true; return .KEYCODE_APOSTROPHE
+        case "<": needsShift = true; return .KEYCODE_COMMA
+        case ">": needsShift = true; return .KEYCODE_PERIOD
+        case "?": needsShift = true; return .KEYCODE_SLASH
+
+        default:
+            return nil
+        }
+    }
+
     func launchApp(_ shortcut: AppShortcut) {
         guard isConnected else { return }
         let link = DeepLink(shortcut.link)
