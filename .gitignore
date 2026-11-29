@@ -4,3 +4,11 @@ xcuserdata/
 DerivedData/
 .build/
 *.swp
+
+# Local signing material and build outputs
+*.mobileprovision
+signing.p12
+*.b64
+*.ipa
+*.xcarchive
+ExportOptions.plist
