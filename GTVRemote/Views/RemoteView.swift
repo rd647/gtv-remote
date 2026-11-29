@@ -5,173 +5,218 @@ import AndroidTVRemoteControl
 struct RemoteView: View {
     @ObservedObject var connection: TVConnection
 
-    private let buttonWidth: CGFloat = 64
-    private let buttonHeight: CGFloat = 56
-
     var body: some View {
-        ScrollView {
-            VStack(spacing: 22) {
-                statusCard
+        GeometryReader { geometry in
+            let width = geometry.size.width
+            let height = geometry.size.height
+            let horizontalPadding: CGFloat = width < 360 ? 8 : 12
+            let verticalPadding: CGFloat = height < 600 ? 6 : 10
+            let spacing: CGFloat = height < 600 ? 6 : 10
+            let heightBasedKeySize = (height - 250) / 7
+            let widthBasedKeySize = (width - horizontalPadding * 2 - spacing - 52) / 6
+            let keySize = min(56, max(40, min(heightBasedKeySize, widthBasedKeySize)))
+            let systemButtonWidth = min(76, max(52, (width - horizontalPadding * 2 - 30) / 4))
+            let appButtonHeight: CGFloat = height < 600 ? 50 : 58
 
-                systemControls
+            VStack(spacing: spacing) {
+                statusBar
 
-                dpad
+                systemControls(width: systemButtonWidth, height: keySize)
 
-                volumeControls
+                controlDeck(keySize: keySize, spacing: spacing)
 
-                mediaControls
-
-                appsSection
+                appsSection(height: appButtonHeight)
             }
-            .padding(.vertical)
+            .padding(.horizontal, horizontalPadding)
+            .padding(.vertical, verticalPadding)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(Color(uiColor: .systemGroupedBackground))
     }
 
-    private var statusCard: some View {
+    private var statusBar: some View {
         HStack(spacing: 8) {
             Image(systemName: "tv.fill")
+                .foregroundStyle(.blue)
+
             if case .connected(let host, let app) = connection.state {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(host)
-                        .font(.subheadline.weight(.semibold))
-                    Text(app ?? "Google TV")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+                Text("\(app ?? "Google TV") • \(host)")
+                    .font(.footnote.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            } else {
+                Text("Connected")
+                    .font(.footnote.weight(.semibold))
             }
-            Spacer()
-            Circle()
-                .fill(Color.green)
-                .frame(width: 10, height: 10)
+
+            Spacer(minLength: 0)
+
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(.green)
+                .accessibilityLabel("Connected")
         }
-        .padding(14)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
-        .padding(.horizontal)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .frame(maxWidth: .infinity, minHeight: 32)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
     }
 
-    private var systemControls: some View {
-        HStack(spacing: 18) {
-            smallButton(.power, tint: .systemRed)
-            smallButton(.back)
-            smallButton(.home)
-            smallButton(.menu)
+    private func systemControls(width: CGFloat, height: CGFloat) -> some View {
+        HStack(spacing: 10) {
+            button(.power, width: width, height: height, tint: .systemRed)
+            button(.back, width: width, height: height, tint: .systemGray)
+            button(.home, width: width, height: height, tint: .systemGray)
+            button(.menu, width: width, height: height, tint: .systemGray)
         }
+        .frame(maxWidth: .infinity)
     }
 
-    private var dpad: some View {
-        VStack(spacing: 8) {
-            Text("Navigation")
-                .font(.headline)
-                .frame(maxWidth: .infinity, alignment: .leading)
+    private func controlDeck(keySize: CGFloat, spacing: CGFloat) -> some View {
+        HStack(alignment: .top, spacing: spacing) {
+            navigationPad(keySize: keySize)
 
-            VStack(spacing: 6) {
-                keyButton(.dpadUp)
-                HStack(spacing: 6) {
-                    keyButton(.dpadLeft)
-                    keyButton(.select, tint: .systemBlue)
-                    keyButton(.dpadRight)
+            VStack(spacing: spacing) {
+                volumeCard(keySize: keySize)
+                playbackCard(keySize: keySize)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .frame(maxHeight: .infinity)
+    }
+
+    private func navigationPad(keySize: CGFloat) -> some View {
+        VStack(spacing: 6) {
+            sectionTitle("Navigate")
+
+            Spacer(minLength: 0)
+
+            VStack(spacing: 5) {
+                button(.dpadUp, width: keySize, height: keySize, tint: .systemGray)
+
+                HStack(spacing: 5) {
+                    button(.dpadLeft, width: keySize, height: keySize, tint: .systemGray)
+                    button(.select, width: keySize, height: keySize, tint: .systemBlue)
+                    button(.dpadRight, width: keySize, height: keySize, tint: .systemGray)
                 }
-                keyButton(.dpadDown)
+
+                button(.dpadDown, width: keySize, height: keySize, tint: .systemGray)
             }
             .frame(maxWidth: .infinity)
+
+            Spacer(minLength: 0)
         }
-        .padding()
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
-        .padding(.horizontal)
+        .padding(10)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+        .frame(width: keySize * 3 + 20, maxHeight: .infinity)
     }
 
-    private var volumeControls: some View {
-        VStack(spacing: 10) {
-            Text("Volume")
-                .font(.headline)
-                .frame(maxWidth: .infinity, alignment: .leading)
+    private func volumeCard(keySize: CGFloat) -> some View {
+        VStack(spacing: 6) {
+            sectionTitle("Volume")
 
-            HStack(spacing: 18) {
-                keyButton(.volumeDown)
-                keyButton(.mute, tint: .systemOrange)
-                keyButton(.volumeUp)
+            Spacer(minLength: 0)
+
+            HStack(spacing: 6) {
+                button(.volumeDown, width: keySize, height: keySize, tint: .systemGray)
+                button(.mute, width: keySize, height: keySize, tint: .systemOrange)
+                button(.volumeUp, width: keySize, height: keySize, tint: .systemGray)
             }
+            .frame(maxWidth: .infinity)
+
+            Spacer(minLength: 0)
         }
-        .padding()
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
-        .padding(.horizontal)
+        .padding(10)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var mediaControls: some View {
-        VStack(spacing: 10) {
-            Text("Playback")
-                .font(.headline)
-                .frame(maxWidth: .infinity, alignment: .leading)
+    private func playbackCard(keySize: CGFloat) -> some View {
+        VStack(spacing: 6) {
+            sectionTitle("Playback")
 
-            HStack(spacing: 12) {
-                keyButton(.rewind)
-                keyButton(.previous)
-                keyButton(.playPause, tint: .systemBlue)
-                keyButton(.next)
-                keyButton(.fastForward)
+            Spacer(minLength: 0)
+
+            HStack(spacing: 6) {
+                button(.previous, width: keySize, height: keySize, tint: .systemGray)
+                button(.playPause, width: keySize, height: keySize, tint: .systemBlue)
+                button(.next, width: keySize, height: keySize, tint: .systemGray)
             }
-            keyButton(.stop)
+            .frame(maxWidth: .infinity)
+
+            HStack(spacing: 6) {
+                button(.rewind, width: keySize, height: keySize, tint: .systemGray)
+                button(.stop, width: keySize, height: keySize, tint: .systemGray)
+                button(.fastForward, width: keySize, height: keySize, tint: .systemGray)
+            }
+            .frame(maxWidth: .infinity)
+
+            Spacer(minLength: 0)
         }
-        .padding()
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
-        .padding(.horizontal)
+        .padding(10)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var appsSection: some View {
-        VStack(spacing: 10) {
-            Text("Apps")
-                .font(.headline)
-                .frame(maxWidth: .infinity, alignment: .leading)
+    private func appsSection(height: CGFloat) -> some View {
+        VStack(spacing: 6) {
+            sectionTitle("Apps")
 
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 10) {
+            HStack(spacing: 6) {
                 ForEach(AppShortcut.common) { app in
-                    Button {
-                        connection.launchApp(app)
-                    } label: {
-                        VStack(spacing: 6) {
-                            Image(systemName: app.symbol)
-                                .font(.title2)
-                            Text(app.name)
-                                .font(.caption)
-                                .lineLimit(1)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .background(Color(uiColor: .tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.primary)
+                    appButton(app, height: height)
                 }
             }
         }
-        .padding()
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
-        .padding(.horizontal)
+        .padding(10)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    private func appButton(_ app: AppShortcut, height: CGFloat) -> some View {
+        Button {
+            connection.launchApp(app)
+        } label: {
+            VStack(spacing: 3) {
+                Image(systemName: app.symbol)
+                    .font(.system(size: 18, weight: .semibold))
+
+                Text(app.name)
+                    .font(.system(size: 10, weight: .medium))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.75)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity, minHeight: height)
+            .padding(.vertical, 5)
+            .background(Color(uiColor: .tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10))
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.primary)
+        .accessibilityLabel(app.name)
+    }
+
+    private func sectionTitle(_ title: String) -> some View {
+        Text(title)
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - Buttons
 
-    private func keyButton(_ command: RemoteCommand, tint: UIColor = .systemBlue) -> some View {
+    private func button(
+        _ command: RemoteCommand,
+        width: CGFloat,
+        height: CGFloat,
+        tint: UIColor = .systemBlue
+    ) -> some View {
         RemoteButton(
             systemImage: command.symbol,
             tint: tint,
-            width: buttonWidth,
-            height: buttonHeight,
+            width: width,
+            height: height,
             onPress: { connection.send(command) },
             onHoldStart: command.supportsLongPress ? { connection.send(command, direction: .START_LONG) } : nil,
             onHoldEnd: command.supportsLongPress ? { connection.send(command, direction: .END_LONG) } : nil
-        )
-    }
-
-    private func smallButton(_ command: RemoteCommand, tint: UIColor = .systemGray) -> some View {
-        RemoteButton(
-            systemImage: command.symbol,
-            title: nil,
-            tint: tint,
-            width: 56,
-            height: 48,
-            onPress: { connection.send(command) }
         )
     }
 }
