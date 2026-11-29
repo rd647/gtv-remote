@@ -112,8 +112,17 @@ struct ConnectView: View {
             Label("Connected to \(host)", systemImage: "checkmark.circle.fill")
                 .foregroundStyle(.green)
         case .failed(let message):
-            Label(message, systemImage: "exclamationmark.triangle.fill")
-                .foregroundStyle(.red)
+            VStack(alignment: .leading, spacing: 8) {
+                Label(message, systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.red)
+
+                if connection.canPair {
+                    Button("Pair with TV again") {
+                        connection.pairAgain()
+                    }
+                    .buttonStyle(.bordered)
+                }
+            }
         }
     }
 }

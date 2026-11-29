@@ -196,6 +196,9 @@ Replace the two files in `GTVRemote/Resources/` and keep the empty password in
   TV's IP address manually.
 - **"Waiting for TV" forever** — the TV is off, asleep, or on another network.
   Enable networked standby on the TV.
+- **"bad certificate" / NWError -9825** — the TV has not registered this app's
+  client certificate yet. The app now starts pairing automatically; if it does
+  not, tap **Pair with TV again** and enter the new code from the TV.
 - **Wrong code** — the code expires; tap Connect again to get a new one. Codes
   are hexadecimal, so `1A2B3C` is valid.
 - **Buttons do nothing** — check that the status pill says Connected. Power is

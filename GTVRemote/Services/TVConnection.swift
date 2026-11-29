@@ -34,6 +34,8 @@ final class TVConnection: ObservableObject {
         return false
     }
 
+    var canPair: Bool { host != nil }
+
     init() {
         let cryptoManager = CryptoManager()
         cryptoManager.clientPublicCertificate = {
@@ -120,6 +122,15 @@ final class TVConnection: ObservableObject {
         }
     }
 
+    /// Forces the pairing flow again, e.g. when the TV rejects our certificate.
+    func pairAgain() {
+        guard host != nil else {
+            state = .failed("Connect to a TV first.")
+            return
+        }
+        startPairing()
+    }
+
     /// Sends the code displayed on the TV during pairing.
     func submitCode() {
         let code = codeInput.uppercased().filter { $0.isHexDigit }
@@ -166,6 +177,11 @@ final class TVConnection: ObservableObject {
             case .connectionWaitingError:
                 // The TV is reachable but this client is not paired yet.
                 startPairing()
+            case .connectionFailed(let underlying)
+                where isCertificateRejection(underlying) && !pairingWasSuccessful:
+                // Some TV firmware rejects an unpaired client certificate with
+                // a TLS error instead of entering NWConnection's waiting state.
+                startPairing()
             case .connectionCanceled:
                 break
             default:
@@ -208,12 +224,20 @@ final class TVConnection: ObservableObject {
         }
     }
 
+    /// `errSSLXCertChainInvalid`. The TV uses this when it does not recognise
+    /// the client certificate, which is normal before pairing.
+    private func isCertificateRejection(_ error: Error) -> Bool {
+        (error as NSError).code == -9825
+    }
+
     private func describe(_ error: AndroidTVRemoteControlError) -> String {
         switch error {
         case .wrongCode:
             return "Wrong code. Tap Connect to get a new one."
         case .invalidCode(let description):
             return description
+        case .connectionFailed(let error) where isCertificateRejection(error):
+            return "The TV rejected this app's certificate. Tap \"Pair with TV again\"."
         case .connectionFailed(let error):
             return "Could not reach the TV: \(error.localizedDescription)"
         case .connectionWaitingError(let error):
