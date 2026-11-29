@@ -47,7 +47,7 @@ final class TVDiscovery: NSObject, ObservableObject {
             let socketAddress = base.assumingMemoryBound(to: sockaddr.self)
             var hostBuffer = [CChar](repeating: 0, count: Int(INET6_ADDRSTRLEN))
 
-            switch Int32(socketAddress.sa_family) {
+            switch Int32(socketAddress.pointee.sa_family) {
             case AF_INET:
                 var addressIn = socketAddress.assumingMemoryBound(to: sockaddr_in.self).pointee.sin_addr
                 let result = withUnsafePointer(to: &addressIn) {

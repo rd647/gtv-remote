@@ -23,7 +23,7 @@ struct ConnectView: View {
                             .disableAutocorrection(true)
                             .font(.system(.title3, design: .monospaced))
                             .textFieldStyle(.roundedBorder)
-                            .onChange(of: connection.codeInput) { _, newValue in
+                            .onChange(of: connection.codeInput) { newValue in
                                 connection.codeInput = String(newValue.uppercased().prefix(6))
                             }
 

@@ -17,7 +17,7 @@ struct ContentView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if connection.isConnected {
-                    ToolbarItem(placement: .topBarTrailing) {
+                    ToolbarItem(placement: .navigationBarTrailing) {
                         Button("Disconnect", role: .destructive) {
                             connection.disconnect()
                         }
