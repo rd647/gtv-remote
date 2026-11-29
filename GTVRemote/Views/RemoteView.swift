@@ -107,7 +107,8 @@ struct RemoteView: View {
         }
         .padding(10)
         .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
-        .frame(width: keySize * 3 + 20, maxHeight: .infinity)
+        .frame(width: keySize * 3 + 20)
+        .frame(maxHeight: .infinity)
     }
 
     private func volumeCard(keySize: CGFloat) -> some View {
