@@ -73,7 +73,7 @@ struct ConnectView: View {
             }
 
             Section("Connect manually") {
-                TextField("TV address", text: $ipAddress)
+                TextField("TV IP address", text: $ipAddress)
                     .keyboardType(.numbersAndPunctuation)
                     .textInputAutocapitalization(.never)
                     .disableAutocorrection(true)
