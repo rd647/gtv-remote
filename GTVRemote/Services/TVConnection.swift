@@ -355,18 +355,6 @@ final class TVConnection: ObservableObject {
         }
     }
 
-    /// Sends a timed sequence of key presses. Used to walk a TV's own on-screen
-    /// keyboard: move to a letter, then press OK to click it.
-    func sendKeySequence(_ keys: [Key], interval: TimeInterval = 0.06) {
-        guard isConnected, !keys.isEmpty else { return }
-
-        for (index, key) in keys.enumerated() {
-            queue.asyncAfter(deadline: .now() + Double(index) * interval) { [weak self] in
-                self?.remoteManager.send(KeyPress(key, .SHORT))
-            }
-        }
-    }
-
     /// Types into the TV's focused text field using the remote protocol's IME
     /// batch-edit message. This works with apps such as Disney+ that ignore
     /// individual injected key presses in their search fields.
